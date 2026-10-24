@@ -1,0 +1,51 @@
+# Virtual Environment
+.venv/
+venv/
+env/
+
+# Dataset (large files — download separately)
+dataset/train/
+dataset/validation/
+dataset/test/
+
+# Trained Model Files
+models/*.h5
+models/*.keras
+models/*.pb
+models/saved_model/
+
+# Python Cache
+__pycache__/
+*.py[cod]
+*$py.class
+*.pyc
+
+# Jupyter Notebook Checkpoints
+.ipynb_checkpoints/
+notebooks/.ipynb_checkpoints/
+
+# TensorFlow Datasets Cache
+~/tensorflow_datasets/
+
+# OS Files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE Files
+.vscode/settings.json
+.idea/
+
+# Logs and Outputs
+*.log
+training_history.json
+logs/
+
+# Matplotlib Output
+*.png
+!docs/plots/*.png
+plots/
+
+# Temporary Files
+*.tmp
+*.temp

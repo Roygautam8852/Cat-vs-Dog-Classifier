@@ -1,0 +1,204 @@
+"""
+predict.py — Single Image Prediction Pipeline
+===============================================
+
+Yahan hum ek naya image upload karte hain aur model se predict karte hain
+ki woh cat hai ya dog.
+
+IMPORTANT: Preprocessing yahan exactly same honi chahiye jaise training mein thi.
+Agar preprocessing match nahi karti → galat predictions aati hain!
+
+Training preprocessing (data_loader.py):
+  1. float32 cast
+  2. resize (150, 150)
+  3. normalize / 255.0
+  4. (augmentation only during training — NOT here)
+
+Inference preprocessing (predict.py):
+  1. Pillow se image open karo
+  2. RGB convert karo (ensure 3 channels)
+  3. resize (150, 150)
+  4. numpy array → float32
+  5. normalize / 255.0
+  6. Add batch dimension: (150,150,3) → (1,150,150,3)
+
+Usage:
+  python -m src.predict --image path/to/image.jpg
+  OR import and use predict_image() from app.py
+"""
+
+import os
+import sys
+import argparse
+import numpy as np
+import tensorflow as tf
+from PIL import Image, UnidentifiedImageError
+
+from src.model import IMG_SIZE, CLASS_NAMES
+
+# ─── PATHS ──────────────────────────────────────────────────────────────────
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MODELS_DIR = os.path.join(PROJECT_ROOT, "models")
+BEST_MODEL_PATH = os.path.join(MODELS_DIR, "best_model.keras")
+
+
+def load_model_for_inference(model_path=BEST_MODEL_PATH):
+    """
+    Inference ke liye model load karta hai.
+
+    Args:
+        model_path: Path to saved .keras model
+
+    Returns:
+        model: Loaded Keras model
+
+    Note: Training dobara nahi hoti — sirf weights load hoti hain.
+    Yahi difference hai model.fit() aur model.predict() mein.
+    """
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(
+            f"❌ Trained model not found at: {model_path}\n"
+            f"   Please train the model first:\n"
+            f"   python -m src.train\n"
+            f"   (or for quick test: python -m src.train --mini)"
+        )
+    model = tf.keras.models.load_model(model_path)
+    return model
+
+
+def preprocess_for_inference(image_input):
+    """
+    Ek image ko inference ke liye ready karta hai.
+
+    Args:
+        image_input: Can be:
+            - str/path: File path to image
+            - PIL.Image.Image: Already loaded PIL image
+            - bytes: Raw image bytes (from Streamlit file_uploader)
+
+    Returns:
+        img_array: numpy array of shape (1, 150, 150, 3), float32, [0.0, 1.0]
+        pil_image: PIL Image object (for display in Streamlit)
+
+    Raises:
+        ValueError: If image cannot be processed
+        UnidentifiedImageError: If file is not a valid image
+    """
+    # ── Step 1: Load image from different input types ───────────────────
+    if isinstance(image_input, (str, os.PathLike)):
+        # File path se load karo
+        if not os.path.exists(image_input):
+            raise FileNotFoundError(f"Image file not found: {image_input}")
+        pil_image = Image.open(image_input)
+    elif isinstance(image_input, bytes):
+        # Bytes se load karo (Streamlit file_uploader returns bytes)
+        from io import BytesIO
+        pil_image = Image.open(BytesIO(image_input))
+    elif isinstance(image_input, Image.Image):
+        # Already a PIL Image
+        pil_image = image_input
+    else:
+        raise ValueError(f"Unsupported image input type: {type(image_input)}")
+
+    # ── Step 2: Ensure RGB (3 channels) ─────────────────────────────────
+    # PNG images can be RGBA (4 channels) — hum convert karte hain RGB mein
+    # Grayscale (L mode) bhi ho sakta hai — woh bhi RGB mein convert
+    if pil_image.mode != "RGB":
+        pil_image = pil_image.convert("RGB")
+
+    # ── Step 3: Resize to 150×150 ────────────────────────────────────────
+    # Yahi size CNN ne training mein expect ki thi
+    img_resized = pil_image.resize((IMG_SIZE, IMG_SIZE), Image.LANCZOS)
+
+    # ── Step 4: Convert to numpy array ───────────────────────────────────
+    img_array = np.array(img_resized, dtype=np.float32)
+    # Shape: (150, 150, 3) — height, width, channels
+
+    # ── Step 5: Normalize: 0-255 → 0.0-1.0 ─────────────────────────────
+    img_array = img_array / 255.0
+
+    # ── Step 6: Add batch dimension ──────────────────────────────────────
+    # Model ko batch input chahiye: (N, H, W, C)
+    # Hum ek hi image predict kar rahe hain: (1, 150, 150, 3)
+    img_array = np.expand_dims(img_array, axis=0)
+
+    return img_array, pil_image
+
+
+def predict_image(model, image_input):
+    """
+    Ek image ko classify karta hai: Cat ya Dog.
+
+    Args:
+        model: Loaded Keras model
+        image_input: File path, bytes, or PIL Image
+
+    Returns:
+        dict with:
+            - 'class_name': "Cat" or "Dog"
+            - 'class_index': 0 or 1
+            - 'confidence': float (0.0 to 1.0) — model ki confidence
+            - 'raw_probability': float — raw sigmoid output
+            - 'pil_image': PIL Image (for display)
+
+    Note on confidence:
+        Confidence ≠ accuracy guarantee!
+        Model high confidence ke saath bhi galat ho sakta hai,
+        especially agar image out-of-distribution hai (e.g., cartoon cat)
+    """
+    # Preprocess
+    img_array, pil_image = preprocess_for_inference(image_input)
+
+    # Predict
+    raw_prob = model.predict(img_array, verbose=0)[0][0]
+    # raw_prob: sigmoid output, range [0.0, 1.0]
+    # Closer to 1.0 → more "Dog-like"
+    # Closer to 0.0 → more "Cat-like"
+
+    # Classify
+    class_index = 1 if raw_prob >= 0.5 else 0
+    class_name = CLASS_NAMES[class_index]
+
+    # Confidence: how sure is the model about its prediction?
+    # If raw_prob = 0.8 → Dog with 80% confidence
+    # If raw_prob = 0.3 → Cat with 70% confidence (1 - 0.3)
+    confidence = float(raw_prob) if class_index == 1 else float(1 - raw_prob)
+
+    return {
+        "class_name": class_name,
+        "class_index": class_index,
+        "confidence": confidence,
+        "raw_probability": float(raw_prob),
+        "pil_image": pil_image,
+    }
+
+
+def predict_from_path(image_path, model_path=BEST_MODEL_PATH):
+    """
+    Command-line use ke liye helper function.
+    Model load karo, ek image predict karo, result print karo.
+    """
+    model = load_model_for_inference(model_path)
+    result = predict_image(model, image_path)
+
+    print("\n" + "="*40)
+    print("🐾 PREDICTION RESULT")
+    print("="*40)
+    print(f"  Image: {os.path.basename(image_path)}")
+    print(f"  Predicted Class: {result['class_name']}")
+    print(f"  Confidence: {result['confidence']*100:.2f}%")
+    print(f"  Raw Probability (Dog): {result['raw_probability']:.4f}")
+    print("="*40)
+    print("\n⚠️  Note: Confidence score is the model's internal estimate.")
+    print("   It does not guarantee correctness.")
+
+    return result
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Predict cat or dog from image")
+    parser.add_argument("--image", required=True, help="Path to image file")
+    parser.add_argument("--model-path", default=BEST_MODEL_PATH)
+    args = parser.parse_args()
+
+    predict_from_path(args.image, model_path=args.model_path)
