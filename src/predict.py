@@ -32,7 +32,7 @@ import sys
 import argparse
 import numpy as np
 import tensorflow as tf
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from src.model import IMG_SIZE, CLASS_NAMES
 
@@ -99,6 +99,12 @@ def preprocess_for_inference(image_input):
         pil_image = image_input
     else:
         raise ValueError(f"Unsupported image input type: {type(image_input)}")
+
+    # Auto-orient based on EXIF (handles photos from mobile phones & cameras)
+    try:
+        pil_image = ImageOps.exif_transpose(pil_image)
+    except Exception:
+        pass
 
     # ── Step 2: Ensure RGB (3 channels) ─────────────────────────────────
     # PNG images can be RGBA (4 channels) — hum convert karte hain RGB mein

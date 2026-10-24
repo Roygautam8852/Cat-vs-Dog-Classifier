@@ -21,8 +21,19 @@ IMPORTANT:
 import os
 import sys
 import streamlit as st
-from PIL import Image
+from PIL import Image, ImageOps
 import tensorflow as tf
+
+
+def safe_display_image(img, caption=None):
+    """Compatible image display across different Streamlit versions (1.35 - 1.40+)."""
+    try:
+        st.image(img, caption=caption, use_column_width=True)
+    except TypeError:
+        try:
+            st.image(img, caption=caption, use_container_width=True)
+        except TypeError:
+            st.image(img, caption=caption)
 
 # ─── PAGE CONFIG (must be first Streamlit call) ─────────────────────────────
 st.set_page_config(
@@ -246,10 +257,18 @@ if uploaded_file is not None:
     with col1:
         st.markdown("#### 🖼️ Uploaded Image")
         try:
-            # Display image preview
+            # Display image preview (supports any resolution, orientation, and format)
             pil_img = Image.open(uploaded_file)
-            st.image(pil_img, caption=f"{uploaded_file.name}", use_container_width=True)
-            st.caption(f"Size: {pil_img.size[0]}×{pil_img.size[1]}px | Mode: {pil_img.mode}")
+            try:
+                pil_img = ImageOps.exif_transpose(pil_img)
+            except Exception:
+                pass
+
+            safe_display_image(pil_img, caption=f"{uploaded_file.name}")
+            st.caption(
+                f"📏 **Original:** {pil_img.size[0]}×{pil_img.size[1]}px ({pil_img.mode})  \n"
+                f"🔄 **Auto-resized for CNN:** 150×150px"
+            )
         except Exception as e:
             st.error(f"❌ Cannot display image: {e}")
             st.stop()
