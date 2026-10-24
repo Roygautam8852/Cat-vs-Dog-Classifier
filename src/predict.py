@@ -131,51 +131,62 @@ def preprocess_for_inference(image_input):
     return img_array, pil_image
 
 
-def predict_image(model, image_input):
+def predict_image(model, image_input, confidence_threshold=0.65):
     """
-    Ek image ko classify karta hai: Cat ya Dog.
+    Ek image ko classify karta hai: Cat, Dog, ya 'Other (Not Cat/Dog)'.
+
+    OOD (Out-of-Distribution) Detection:
+      Agar koi user car, bike, human, ya building ki photo deta hai, toh
+      binary classifier ka sigmoid output ~0.5 ke kareeb rehta hai (maximum uncertainty).
+      Agar confidence threshold (default 65%) se kam hai, toh model use
+      'Other / Not Cat or Dog' declare karta hai!
 
     Args:
         model: Loaded Keras model
         image_input: File path, bytes, or PIL Image
+        confidence_threshold: float (0.50 to 0.90) — Minimum confidence required
 
     Returns:
         dict with:
-            - 'class_name': "Cat" or "Dog"
+            - 'class_name': "Cat", "Dog", or "Other (Not Cat/Dog)"
+            - 'is_other': bool — True if image is neither cat nor dog
+            - 'candidate_class': "Cat" or "Dog" (closest category)
             - 'class_index': 0 or 1
-            - 'confidence': float (0.0 to 1.0) — model ki confidence
+            - 'confidence': float (0.0 to 1.0)
             - 'raw_probability': float — raw sigmoid output
             - 'pil_image': PIL Image (for display)
-
-    Note on confidence:
-        Confidence ≠ accuracy guarantee!
-        Model high confidence ke saath bhi galat ho sakta hai,
-        especially agar image out-of-distribution hai (e.g., cartoon cat)
     """
     # Preprocess
     img_array, pil_image = preprocess_for_inference(image_input)
 
     # Predict
-    raw_prob = model.predict(img_array, verbose=0)[0][0]
+    raw_prob = float(model.predict(img_array, verbose=0)[0][0])
     # raw_prob: sigmoid output, range [0.0, 1.0]
-    # Closer to 1.0 → more "Dog-like"
-    # Closer to 0.0 → more "Cat-like"
 
     # Classify
-    class_index = 1 if raw_prob >= 0.5 else 0
-    class_name = CLASS_NAMES[class_index]
+    candidate_index = 1 if raw_prob >= 0.5 else 0
+    candidate_name = CLASS_NAMES[candidate_index]
 
-    # Confidence: how sure is the model about its prediction?
-    # If raw_prob = 0.8 → Dog with 80% confidence
-    # If raw_prob = 0.3 → Cat with 70% confidence (1 - 0.3)
-    confidence = float(raw_prob) if class_index == 1 else float(1 - raw_prob)
+    # Confidence calculation:
+    confidence = raw_prob if candidate_index == 1 else (1.0 - raw_prob)
+
+    # Out-of-Distribution / Ambiguity Check:
+    if confidence < confidence_threshold:
+        is_other = True
+        class_name = "Other (Not Cat/Dog)"
+    else:
+        is_other = False
+        class_name = candidate_name
 
     return {
         "class_name": class_name,
-        "class_index": class_index,
-        "confidence": confidence,
+        "is_other": is_other,
+        "candidate_class": candidate_name,
+        "class_index": candidate_index,
+        "confidence": float(confidence),
         "raw_probability": float(raw_prob),
         "pil_image": pil_image,
+        "threshold": float(confidence_threshold),
     }
 
 

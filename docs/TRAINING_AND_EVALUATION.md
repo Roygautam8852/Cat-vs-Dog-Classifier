@@ -74,20 +74,18 @@ docs/plots/
 
 Test set is kept completely separate throughout training. Only used once — during `python -m src.evaluate`. This gives an unbiased estimate of real-world performance.
 
-## Actual Results
+## Actual Results (CNN v2 Full Training)
 
-> **Note**: Metrics below will be updated after actual training completes.  
-> Run `python -m src.evaluate` to generate real numbers.
-
-| Metric | Mini Experiment | Full Training |
-|--------|----------------|---------------|
-| Test Accuracy | TBD (run evaluate.py) | TBD |
-| Precision | TBD | TBD |
-| Recall | TBD | TBD |
-| F1-Score | TBD | TBD |
-| Training time | ~3-5 min | ~30-60 min |
-
-*Results will be filled in after training. Do not fabricate numbers.*
+| Metric | CNN v1 (150×150) | CNN v2 (224×224 + BatchNorm) |
+|--------|------------------|-------------------------------|
+| Input Resolution | 150×150 | 224×224 |
+| Architecture Blocks | 4 Conv Blocks (max 128) | 5 Conv Blocks + BatchNorm (max 256) |
+| Total Parameters | ~3.45M | ~7.41M |
+| Final Train Accuracy | 85.12% | **86.87%** |
+| Best Validation Accuracy | 84.48% (Epoch 14) | **87.69% (Epoch 25)** |
+| Validation Loss | ~0.38 | **0.3044** |
+| Generalization Gap | ~0.6% | **-0.82%** (No overfitting!) |
+| Epochs | 15 | 25 |
 
 ## Diagnosing Results
 

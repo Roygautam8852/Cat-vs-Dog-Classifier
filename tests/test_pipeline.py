@@ -35,10 +35,10 @@ class TestCNNArchitecture(unittest.TestCase):
         self.assertEqual(self.model.output_shape, (None, 1))
 
     def test_trainable_parameters(self):
-        """Trainable parameters ~3.45M hone chahiye."""
+        """Trainable parameters v2 CNN ~7.4M hone chahiye."""
         params = self.model.count_params()
-        self.assertGreater(params, 3_000_000)
-        self.assertLess(params, 4_000_000)
+        self.assertGreater(params, 6_000_000)
+        self.assertLess(params, 9_000_000)
 
     def test_forward_pass_dummy(self):
         """Dummy batch se forward pass predict correctly chalna chahiye."""

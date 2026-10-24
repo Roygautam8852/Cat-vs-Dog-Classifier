@@ -4,9 +4,9 @@ venv/
 env/
 
 # Dataset (large files — download separately)
-dataset/train/
-dataset/validation/
-dataset/test/
+dataset/
+dataset/**
+
 
 # Trained Model Files
 models/*.h5
@@ -38,13 +38,14 @@ desktop.ini
 
 # Logs and Outputs
 *.log
-training_history.json
 logs/
+!models/training_history.json
 
 # Matplotlib Output
 *.png
-!docs/plots/*.png
-plots/
+!docs/plots/
+!docs/plots/**
+/plots/
 
 # Temporary Files
 *.tmp

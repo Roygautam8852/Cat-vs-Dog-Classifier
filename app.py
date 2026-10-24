@@ -186,12 +186,13 @@ with st.sidebar:
     st.markdown("### 📖 About This Project")
     st.info(
         """
-        **Architecture:** Custom CNN (No pretrained models)
+        **Architecture:** Custom CNN v2 (No pretrained models)
+        - BatchNormalization + 5 Conv blocks
         
-        **Training:** TF Datasets (cats_vs_dogs)
-        ~23,000 images · 20 epochs · CPU training
+        **Training:** Kaggle cats_vs_dogs
+        ~10,000 images · 25 epochs · CPU training
         
-        **Input:** 150×150 RGB image
+        **Input:** 224×224 RGB image
         **Output:** Cat (0) or Dog (1) + confidence %
         
         **Tech Stack:**
@@ -201,13 +202,24 @@ with st.sidebar:
         """
     )
     st.markdown("---")
-    st.markdown("### ⚠️ Limitations")
-    st.warning(
+    st.markdown("### 🎛️ Detection Threshold")
+    conf_threshold = st.slider(
+        "Confidence Threshold:",
+        min_value=51,
+        max_value=90,
+        value=51,
+        step=1,
+        format="%d%%",
+        help="If model confidence is below this percentage, it flags the image as 'Other (Not Cat/Dog)' instead of guessing.",
+    ) / 100.0
+
+    st.markdown("---")
+    st.markdown("### ⚠️ Rejection Logic")
+    st.info(
         """
-        - Binary classifier only (Cat/Dog)
-        - Will classify ANY image as one of the two
-        - Confidence ≠ guaranteed accuracy
-        - Works best on clear, front-facing pet photos
+        - **Below Threshold:** Flagged as *Other (Not Cat or Dog)*
+        - **Above Threshold:** Classified as Cat or Dog
+        - Prevents forced binary guesses on cars, people, or buildings!
         """
     )
     st.markdown("---")
@@ -267,7 +279,7 @@ if uploaded_file is not None:
             safe_display_image(pil_img, caption=f"{uploaded_file.name}")
             st.caption(
                 f"📏 **Original:** {pil_img.size[0]}×{pil_img.size[1]}px ({pil_img.mode})  \n"
-                f"🔄 **Auto-resized for CNN:** 150×150px"
+                f"🔄 **Auto-resized for CNN:** 224×224px"
             )
         except Exception as e:
             st.error(f"❌ Cannot display image: {e}")
@@ -284,26 +296,42 @@ if uploaded_file is not None:
                     uploaded_file.seek(0)
                     image_bytes = uploaded_file.read()
 
-                    # Run prediction
-                    result = predict_image(model, image_bytes)
+                    # Run prediction with OOD threshold
+                    result = predict_image(model, image_bytes, confidence_threshold=conf_threshold)
 
                     class_name = result["class_name"]
+                    is_other = result["is_other"]
                     confidence = result["confidence"]
                     raw_prob = result["raw_probability"]
+                    candidate = result["candidate_class"]
 
-                    # Emoji based on class
-                    emoji = "🐱" if class_name == "Cat" else "🐶"
-                    color = "#61dafb" if class_name == "Cat" else "#f6a623"
+                    if is_other:
+                        emoji = "🚫"
+                        color = "#ff4b4b"
+                        title_text = "Other / Not Cat or Dog"
+                        subtitle_text = (
+                            f"<div style='color: #fc8181; font-weight: 600; font-size: 1rem; margin-top: 0.3rem;'>"
+                            f"This image does not belong to Cat or Dog!</div>"
+                            f"<div style='color: #a0aec0; font-size: 0.85rem; margin-top: 0.4rem;'>"
+                            f"Model uncertainty is high (Confidence {confidence*100:.1f}% is below {int(conf_threshold*100)}% threshold). "
+                            f"Closest vague similarity was {candidate}.</div>"
+                        )
+                    else:
+                        emoji = "🐱" if class_name == "Cat" else "🐶"
+                        color = "#61dafb" if class_name == "Cat" else "#f6a623"
+                        title_text = class_name
+                        subtitle_text = (
+                            f"<div style='color: #a0aec0; font-size: 0.95rem; margin-top: 0.3rem;'>"
+                            f"Confidence: <strong style='color: {color};'>{confidence*100:.1f}%</strong></div>"
+                        )
 
                     # Result card
                     st.markdown(f"""
-                    <div class="result-card">
+                    <div class="result-card" style="border: 2px solid {color}44;">
                         <div class="result-class" style="color: {color};">
-                            {emoji} {class_name}
+                            {emoji} {title_text}
                         </div>
-                        <div style="color: #a0aec0; font-size: 0.9rem;">
-                            Confidence: <strong style="color: {color};">{confidence*100:.1f}%</strong>
-                        </div>
+                        {subtitle_text}
                     </div>
                     """, unsafe_allow_html=True)
 

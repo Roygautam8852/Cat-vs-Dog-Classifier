@@ -17,6 +17,7 @@ import tensorflow as tf
 import tensorflow_datasets as tfds
 import numpy as np
 import matplotlib.pyplot as plt
+from tensorflow.keras import layers
 
 from src.model import IMG_SIZE, CLASS_NAMES
 
@@ -265,16 +266,46 @@ def load_from_directory(data_dir, batch_size=BATCH_SIZE, validation_split=0.2):
     """
     Local directory se images load karta hai (e.g. user provided folder).
     Supports:
-      1. Train/Val subdirectories: data_dir/train and data_dir/val
-      2. Direct class subdirectories: data_dir/cats and data_dir/dogs (auto 80/20 split)
+      1. Nested Kaggle folders: data_dir/training_set/training_set and data_dir/test_set/test_set
+      2. Direct split folders: data_dir/training_set and data_dir/test_set (or train / val)
+      3. Flat folder: data_dir/cats and data_dir/dogs (auto 80/20 train/val split)
+
+    v2 Enhancements:
+      - Image size now 224×224 (from model.py IMG_SIZE)
+      - Much stronger data augmentation: rotation, zoom, shear, brightness, contrast
+      - Helps model generalize to unusual breeds (Siamese, Sphynx, etc.)
     """
     print(f"📂 Loading dataset from local directory: {data_dir}")
-    train_dir = os.path.join(data_dir, "train")
-    val_dir = os.path.join(data_dir, "validation")
-    if not os.path.exists(val_dir):
-        val_dir = os.path.join(data_dir, "val")
+    print(f"   Image size: {IMG_SIZE}×{IMG_SIZE}px")
 
-    if os.path.exists(train_dir) and os.path.exists(val_dir):
+    possible_train = [
+        os.path.join(data_dir, "training_set", "training_set"),
+        os.path.join(data_dir, "training_set"),
+        os.path.join(data_dir, "train"),
+    ]
+    possible_val = [
+        os.path.join(data_dir, "test_set", "test_set"),
+        os.path.join(data_dir, "test_set"),
+        os.path.join(data_dir, "val"),
+        os.path.join(data_dir, "validation"),
+        os.path.join(data_dir, "test"),
+    ]
+
+    train_dir = None
+    for p in possible_train:
+        if os.path.exists(p) and (os.path.exists(os.path.join(p, "cats")) or os.path.exists(os.path.join(p, "cat")) or os.path.exists(os.path.join(p, "dogs"))):
+            train_dir = p
+            break
+
+    val_dir = None
+    for p in possible_val:
+        if os.path.exists(p) and (os.path.exists(os.path.join(p, "cats")) or os.path.exists(os.path.join(p, "cat")) or os.path.exists(os.path.join(p, "dogs"))):
+            val_dir = p
+            break
+
+    if train_dir and val_dir:
+        print(f"   Using Train dir: {train_dir}")
+        print(f"   Using Val/Test dir: {val_dir}")
         train_raw = tf.keras.utils.image_dataset_from_directory(
             train_dir,
             image_size=(IMG_SIZE, IMG_SIZE),
@@ -291,6 +322,7 @@ def load_from_directory(data_dir, batch_size=BATCH_SIZE, validation_split=0.2):
             shuffle=False,
         )
     else:
+        print(f"   Using single root directory with auto {int((1-validation_split)*100)}/{int(validation_split*100)} split: {data_dir}")
         train_raw = tf.keras.utils.image_dataset_from_directory(
             data_dir,
             validation_split=validation_split,
@@ -312,15 +344,40 @@ def load_from_directory(data_dir, batch_size=BATCH_SIZE, validation_split=0.2):
             shuffle=False,
         )
 
-    # Normalize to [0.0, 1.0] and prefetch
+    # ── STRONG Data Augmentation (v2) ────────────────────────────────────
+    # Keras preprocessing layers — GPU-accelerated, applied per-batch
+    data_augmentation = tf.keras.Sequential([
+        layers.RandomFlip("horizontal"),                       # Left-right flip
+        layers.RandomRotation(0.15),                           # ±15% of full circle = ±54°
+        layers.RandomZoom(height_factor=(-0.2, 0.2),           # ±20% zoom
+                          width_factor=(-0.2, 0.2)),
+        layers.RandomTranslation(height_factor=0.1,            # ±10% shift
+                                  width_factor=0.1),
+        layers.RandomContrast(factor=0.2),                     # ±20% contrast
+    ], name="data_augmentation")
+
+    def augment_train(img, lbl):
+        """Apply normalization + strong augmentation to training images."""
+        img = img / 255.0
+        img = data_augmentation(img, training=True)
+        img = tf.clip_by_value(img, 0.0, 1.0)
+        return img, lbl
+
+    def normalize_val(img, lbl):
+        """Apply only normalization to validation images (no augmentation)."""
+        img = img / 255.0
+        return img, lbl
+
     train_ds = train_raw.map(
-        lambda x, y: (x / 255.0, y), num_parallel_calls=AUTOTUNE
-    ).prefetch(AUTOTUNE)
-    val_ds = val_raw.map(
-        lambda x, y: (x / 255.0, y), num_parallel_calls=AUTOTUNE
+        augment_train, num_parallel_calls=AUTOTUNE
     ).prefetch(AUTOTUNE)
 
-    print(f"✅ Local dataset loaded successfully from {data_dir}!")
+    val_ds = val_raw.map(
+        normalize_val, num_parallel_calls=AUTOTUNE
+    ).prefetch(AUTOTUNE)
+
+    print(f"✅ Local dataset loaded! (Classes: {train_raw.class_names})")
+    print(f"   Augmentation: flip, rotation(±54°), zoom(±20%), shift(±10%), contrast(±20%)")
     return train_ds, val_ds, val_ds
 
 

@@ -3,7 +3,7 @@ import unittest
 import numpy as np
 from PIL import Image
 
-from src.predict import load_model_for_inference, predict_image, preprocess_for_inference
+from src.predict import load_model_for_inference, predict_image, preprocess_for_inference, IMG_SIZE
 
 
 class TestArbitraryImageSizes(unittest.TestCase):
@@ -25,7 +25,7 @@ class TestArbitraryImageSizes(unittest.TestCase):
             with self.subTest(name=name):
                 # Test preprocessing directly
                 arr, pil_out = preprocess_for_inference(img)
-                self.assertEqual(arr.shape, (1, 150, 150, 3))
+                self.assertEqual(arr.shape, (1, IMG_SIZE, IMG_SIZE, 3))
                 self.assertEqual(arr.dtype, np.float32)
                 self.assertTrue(np.all(arr >= 0.0) and np.all(arr <= 1.0))
 
