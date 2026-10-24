@@ -261,6 +261,69 @@ def get_synthetic_datasets(batch_size=BATCH_SIZE):
     return train_ds, val_ds, test_ds
 
 
+def load_from_directory(data_dir, batch_size=BATCH_SIZE, validation_split=0.2):
+    """
+    Local directory se images load karta hai (e.g. user provided folder).
+    Supports:
+      1. Train/Val subdirectories: data_dir/train and data_dir/val
+      2. Direct class subdirectories: data_dir/cats and data_dir/dogs (auto 80/20 split)
+    """
+    print(f"📂 Loading dataset from local directory: {data_dir}")
+    train_dir = os.path.join(data_dir, "train")
+    val_dir = os.path.join(data_dir, "validation")
+    if not os.path.exists(val_dir):
+        val_dir = os.path.join(data_dir, "val")
+
+    if os.path.exists(train_dir) and os.path.exists(val_dir):
+        train_raw = tf.keras.utils.image_dataset_from_directory(
+            train_dir,
+            image_size=(IMG_SIZE, IMG_SIZE),
+            batch_size=batch_size,
+            label_mode="binary",
+            shuffle=True,
+            seed=42,
+        )
+        val_raw = tf.keras.utils.image_dataset_from_directory(
+            val_dir,
+            image_size=(IMG_SIZE, IMG_SIZE),
+            batch_size=batch_size,
+            label_mode="binary",
+            shuffle=False,
+        )
+    else:
+        train_raw = tf.keras.utils.image_dataset_from_directory(
+            data_dir,
+            validation_split=validation_split,
+            subset="training",
+            seed=42,
+            image_size=(IMG_SIZE, IMG_SIZE),
+            batch_size=batch_size,
+            label_mode="binary",
+            shuffle=True,
+        )
+        val_raw = tf.keras.utils.image_dataset_from_directory(
+            data_dir,
+            validation_split=validation_split,
+            subset="validation",
+            seed=42,
+            image_size=(IMG_SIZE, IMG_SIZE),
+            batch_size=batch_size,
+            label_mode="binary",
+            shuffle=False,
+        )
+
+    # Normalize to [0.0, 1.0] and prefetch
+    train_ds = train_raw.map(
+        lambda x, y: (x / 255.0, y), num_parallel_calls=AUTOTUNE
+    ).prefetch(AUTOTUNE)
+    val_ds = val_raw.map(
+        lambda x, y: (x / 255.0, y), num_parallel_calls=AUTOTUNE
+    ).prefetch(AUTOTUNE)
+
+    print(f"✅ Local dataset loaded successfully from {data_dir}!")
+    return train_ds, val_ds, val_ds
+
+
 if __name__ == "__main__":
     # Test: dataset load karo aur verify karo
     train_ds, val_ds, test_ds, info = load_datasets()

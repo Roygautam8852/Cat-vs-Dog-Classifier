@@ -31,6 +31,7 @@ from src.data_loader import (
     load_datasets,
     get_mini_datasets,
     get_synthetic_datasets,
+    load_from_directory,
     visualize_samples,
 )
 
@@ -148,13 +149,15 @@ def plot_training_history(history, save_dir=PLOTS_DIR):
     return save_path
 
 
-def train(mini=False, synthetic=False):
+def train(mini=False, synthetic=False, data_dir=None, epochs=None):
     """
     Main training function.
 
     Args:
         mini: bool — True = quick test (500 images, 3 epochs)
         synthetic: bool — True = rapid smoke test (128 synthetic images, 3 epochs)
+        data_dir: str — Custom directory path with cat and dog images
+        epochs: int — Override number of training epochs
         Otherwise = full training (~18k images, 20 epochs)
     """
     print("\n" + "="*60)
@@ -162,18 +165,22 @@ def train(mini=False, synthetic=False):
     print("="*60)
 
     # ── Step 1: Dataset Load ───────────────────────────────────────────────
-    if synthetic:
+    if data_dir:
+        print(f"\n📂 MODE: LOCAL DATASET ({data_dir})")
+        train_ds, val_ds, test_ds = load_from_directory(data_dir)
+        epochs = epochs or EPOCHS
+    elif synthetic:
         print(f"\n🧪 MODE: SYNTHETIC RAPID SMOKE TEST (testing full pipeline in seconds)")
         train_ds, val_ds, test_ds = get_synthetic_datasets()
-        epochs = MINI_EPOCHS
+        epochs = epochs or MINI_EPOCHS
     elif mini:
         print(f"\n🔬 MODE: MINI EXPERIMENT (quick pipeline test)")
         train_ds, val_ds, test_ds = get_mini_datasets()
-        epochs = MINI_EPOCHS
+        epochs = epochs or MINI_EPOCHS
     else:
         print(f"\n🚀 MODE: FULL TRAINING")
         train_ds, val_ds, test_ds, _ = load_datasets()
-        epochs = EPOCHS
+        epochs = epochs or EPOCHS
 
     # ── Step 2: Model Build ────────────────────────────────────────────────
     print(f"\n🔨 Building CNN model...")
@@ -249,6 +256,10 @@ if __name__ == "__main__":
                         help="Run mini experiment (fast, for testing pipeline)")
     parser.add_argument("--synthetic", action="store_true",
                         help="Run rapid smoke test on synthetic tensors (fastest, offline)")
+    parser.add_argument("--data-dir", default=None,
+                        help="Path to custom dataset directory (e.g. dataset/ or your folder)")
+    parser.add_argument("--epochs", type=int, default=None,
+                        help="Number of epochs to train (e.g. 10 or 20)")
     args = parser.parse_args()
 
-    train(mini=args.mini, synthetic=args.synthetic)
+    train(mini=args.mini, synthetic=args.synthetic, data_dir=args.data_dir, epochs=args.epochs)
