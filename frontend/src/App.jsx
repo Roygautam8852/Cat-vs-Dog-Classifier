@@ -225,7 +225,7 @@ export default function App() {
           </div>
           <div>
             <h1>Cat vs Dog Classifier</h1>
-            <p>Custom 5-Stage CNN · React Frontend &amp; FastAPI TensorFlow Inference Engine</p>
+            <p>MobileNetV2 Transfer Learning · React Frontend &amp; FastAPI TensorFlow Inference Engine</p>
           </div>
         </div>
 
@@ -238,7 +238,7 @@ export default function App() {
         >
           <span className="status-dot" />
           {health.model_loaded
-            ? `Model Ready · ${health.model_name || 'CatDogCNN_v2'} (${health.input_size || 224}×${health.input_size || 224})`
+            ? `Model Ready · ${health.model_name || 'CatDog_MobileNetV2'} (${health.input_size || 224}×${health.input_size || 224})`
             : health.status === 'loading'
               ? 'Connecting to API...'
               : `API Offline (${health.error || 'Unavailable'})`}
@@ -375,8 +375,8 @@ export default function App() {
               {loading && !calibratedPrediction ? (
                 <div className="result-empty">
                   <div className="spinner" style={{ width: 38, height: 38, margin: '0 auto 1rem', color: '#f59e0b' }} />
-                  <h3 style={{ color: 'var(--text-primary)' }}>Running CNN Forward Pass...</h3>
-                  <p>Resizing to 224×224 RGB and evaluating 5 convolutional stages</p>
+                  <h3 style={{ color: 'var(--text-primary)' }}>Running MobileNetV2 Forward Pass...</h3>
+                  <p>Resizing to 224×224 RGB and running ImageNet feature extraction</p>
                 </div>
               ) : calibratedPrediction ? (
                 <>
@@ -497,7 +497,7 @@ export default function App() {
           <div className="glass-card">
             <div className="card-header">
               <div className="card-title">
-                <Cpu size={18} color="#f59e0b" /> 5-Stage Custom CNN v2 Pipeline
+                <Cpu size={18} color="#f59e0b" /> {modelInfo?.architecture?.name || 'MobileNetV2 Transfer Learning Pipeline'}
               </div>
               {modelInfo?.architecture?.total_params && (
                 <span className="threshold-badge">
@@ -511,7 +511,7 @@ export default function App() {
                 <div key={block.stage} className="pipeline-step">
                   <div>
                     <div className="pipeline-stage">
-                      {block.stage}: Conv2D({block.filters}, {block.kernel})
+                      {block.stage} ({block.kernel})
                     </div>
                     <div className="pipeline-desc">{block.extras}</div>
                   </div>
@@ -556,11 +556,13 @@ export default function App() {
               </div>
               <div className="stat-item">
                 <div className="stat-label">Transfer Learning</div>
-                <div className="stat-value">None (Scratch)</div>
+                <div className="stat-value">
+                  {modelInfo?.architecture?.transfer_learning === false ? 'None (Scratch)' : 'MobileNetV2 (ImageNet)'}
+                </div>
               </div>
               <div className="stat-item">
                 <div className="stat-label">Epochs Logged</div>
-                <div className="stat-value mono">{modelInfo?.training_summary?.epochs_logged ?? 25}</div>
+                <div className="stat-value mono">{modelInfo?.training_summary?.epochs_logged ?? 12}</div>
               </div>
             </div>
           </div>
@@ -568,7 +570,7 @@ export default function App() {
       )}
 
       <footer className="footer">
-        Cat vs Dog Classifier · Custom CNN built with TensorFlow/Keras · React 18 + FastAPI · Monitored by Nagios Core
+        Cat vs Dog Classifier · MobileNetV2 Transfer Learning with TensorFlow/Keras · React 18 + FastAPI · Monitored by Nagios Core
       </footer>
     </div>
   );

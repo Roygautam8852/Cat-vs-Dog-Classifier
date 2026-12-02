@@ -47,9 +47,9 @@ os.makedirs(MODELS_DIR, exist_ok=True)
 os.makedirs(PLOTS_DIR, exist_ok=True)
 
 # ─── HYPERPARAMETERS ────────────────────────────────────────────────────────
-EPOCHS = 20          # Full training epochs
+EPOCHS = 12          # Full transfer learning epochs (MobileNetV2)
 MINI_EPOCHS = 3      # Quick test epochs
-LEARNING_RATE = 1e-4  # Adam optimizer learning rate
+LEARNING_RATE = 3e-4  # Adam optimizer learning rate for transfer learning head
 
 
 def get_callbacks(mini=False):
