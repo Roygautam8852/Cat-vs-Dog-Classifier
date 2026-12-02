@@ -97,7 +97,7 @@ def get_callbacks(mini=False):
         callbacks.append(
             keras.callbacks.EarlyStopping(
                 monitor="val_accuracy",
-                patience=5,               # 5 epochs no improvement → stop
+                patience=7,               # 7 epochs no improvement → stop (allows ReduceLR to take effect)
                 restore_best_weights=True,
                 verbose=1,
             )
