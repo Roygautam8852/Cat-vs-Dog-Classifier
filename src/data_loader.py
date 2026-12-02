@@ -341,7 +341,7 @@ def load_from_directory(data_dir, batch_size=BATCH_SIZE, validation_split=0.2):
             image_size=(IMG_SIZE, IMG_SIZE),
             batch_size=batch_size,
             label_mode="binary",
-            shuffle=False,
+            shuffle=True,
         )
 
     # ── STRONG Data Augmentation (v2) ────────────────────────────────────

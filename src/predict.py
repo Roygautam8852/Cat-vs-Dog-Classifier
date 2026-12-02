@@ -62,8 +62,22 @@ def load_model_for_inference(model_path=BEST_MODEL_PATH):
             f"   python -m src.train\n"
             f"   (or for quick test: python -m src.train --mini)"
         )
-    model = tf.keras.models.load_model(model_path)
-    return model
+    try:
+        return tf.keras.models.load_model(model_path)
+    except (TypeError, ValueError):
+        # Handle Keras 3.10+ -> 3.5 serialization diffs (e.g. Dense quantization_config)
+        import tempfile
+        import zipfile
+        from src.model import build_cnn, compile_model
+
+        with zipfile.ZipFile(model_path, "r") as zf:
+            if "model.weights.h5" not in zf.namelist():
+                raise
+            with tempfile.TemporaryDirectory() as tmpdir:
+                weights_file = zf.extract("model.weights.h5", tmpdir)
+                model = compile_model(build_cnn())
+                model.load_weights(weights_file)
+                return model
 
 
 def preprocess_for_inference(image_input):
