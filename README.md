@@ -3,13 +3,14 @@
 # 🐾 Deep Learning Cat vs Dog Classifier
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&pause=1000&color=F78C6C&center=true&vCenter=true&width=550&lines=Custom+CNN+Built+From+Scratch;5-Stage+Deep+Convolutional+Network;81.22%25+Validation+Accuracy;Live+Streamlit+Interactive+Dashboard;Sitting+%26+Diverse+Posture+Invariance" alt="Typing SVG" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&pause=1000&color=F78C6C&center=true&vCenter=true&width=550&lines=Custom+CNN+Built+From+Scratch;5-Stage+Deep+Convolutional+Network;81.22%25+Validation+Accuracy;Live+React+%2B+FastAPI+Web+App;Sitting+%26+Diverse+Posture+Invariance" alt="Typing SVG" />
 </p>
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
 [![TensorFlow](https://img.shields.io/badge/TensorFlow-2.17-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white)](https://tensorflow.org)
 [![Keras](https://img.shields.io/badge/Keras-Deep_Learning-D00000?style=for-the-badge&logo=keras&logoColor=white)](https://keras.io)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Web_App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io)
+[![React](https://img.shields.io/badge/React-18_%2B_Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Inference_API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
 [![Accuracy](https://img.shields.io/badge/Val_Accuracy-81.22%25-success?style=for-the-badge&logo=target)](https://github.com/Roygautam8852/Cat-vs-Dog-Classifier)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
@@ -17,7 +18,7 @@
 
 **A production-ready Computer Vision project featuring an end-to-end custom Convolutional Neural Network (CNN) pipeline built entirely from scratch (zero pretrained weights or transfer learning).**
 
-[Explore Documentation](#-comprehensive-documentation) • [Live Web App](#-interactive-streamlit-ui) • [Model Architecture](#-neural-network-architecture) • [Getting Started](#-quick-start)
+[Explore Documentation](#-comprehensive-documentation) • [Live Web App](#-interactive-react--fastapi-ui) • [Model Architecture](#-neural-network-architecture) • [Getting Started](#-quick-start)
 
 ---
 
@@ -29,7 +30,7 @@
 - 🔄 **Data Invariance & Augmentation:** Custom data pipeline enriched with sitting posture samples and real-time augmentations (random zoom, rotation, horizontal flip, and contrast variation) to eliminate posture bias.
 - 🎯 **81.22% Validation Accuracy:** Achieved robust generalization on an unseen test dataset without heavy overfitting (gap $< 7\%$).
 - 🛡️ **Confidence Thresholding & Fallback:** Smart probability calibration at 51% threshold with out-of-distribution / ambiguous input detection.
-- 🎨 **Glassmorphism Streamlit Dashboard:** Instant browser-based inference with drag-and-drop image uploads, confidence meters, and diagnostic telemetry.
+- 🎨 **Modern React 18 + FastAPI Dashboard:** Instant browser-based inference with drag-and-drop image uploads, live confidence calibration, session prediction history, and interactive CNN training charts.
 - 📚 **Placement-Ready Documentation:** Includes 9 dedicated technical guides covering CNN layer mechanics, design decisions, failure edge-cases, and 25 placement interview Q&As.
 
 ---
@@ -95,20 +96,24 @@ The model underwent iterative engineering to resolve challenging real-world edge
 
 ---
 
-## 🖥️ Interactive Streamlit UI
+## 🖥️ Interactive React + FastAPI UI
 
-The application features a modern, glassmorphic web dashboard for instant model interaction.
+The application features a modern, glassmorphic **React 18 + Vite** dashboard powered by a **FastAPI** inference backend.
 
 ```bash
-streamlit run app.py
+# Terminal 1: Start FastAPI inference backend
+uvicorn backend.main:app --host 0.0.0.0 --port 8000
+
+# Terminal 2: Start React frontend dev server
+cd frontend && npm install && npm run dev
 ```
 
 ### Dashboard Capabilities:
-- 📤 **Instant Image Upload:** Supports JPG, PNG, and WEBP files.
-- ⚡ **Real-Time Inference:** Sub-second prediction on CPU.
-- 📊 **Confidence Telemetry:** Dynamic progress bars displaying Cat vs Dog probabilities.
-- 🔍 **Confidence Threshold Diagnostics:** Automatically highlights predictions near the decision boundary.
-- 💡 **Visual Badges:** Clean visual indicators for detected species.
+- 📤 **Instant Image Upload:** Drag-and-drop or browse JPG, JPEG, PNG, and WEBP files, plus one-click sample image testing.
+- ⚡ **Real-Time Inference:** Sub-second prediction on CPU via `/api/predict` with latency telemetry.
+- 📊 **Confidence Telemetry:** Dynamic progress bars displaying Cat vs Dog probabilities and raw sigmoid outputs.
+- 🔍 **Live Threshold Diagnostics:** Interactive Out-of-Distribution threshold slider (50%–95%) with immediate recalibration.
+- 📈 **CNN Architecture & Training Tab:** Interactive layer breakdown and training/validation accuracy convergence chart.
 
 ---
 
@@ -116,7 +121,18 @@ streamlit run app.py
 
 ```plaintext
 Cat-vs-Dog-Classifier/
-├── app.py                      # Interactive Streamlit Web Application
+├── backend/                    # FastAPI Inference REST API
+│   ├── __init__.py
+│   └── main.py                 # /api/health, /api/model-info, /api/predict, /api/sample-image
+├── frontend/                   # React 18 + Vite Web UI
+│   ├── index.html
+│   ├── package.json
+│   ├── vite.config.js
+│   └── src/
+│       ├── App.jsx             # Classifier UI, telemetry & architecture tabs
+│       ├── index.css
+│       └── main.jsx
+├── init_model.py               # Auto-initializes best_model.keras if missing
 ├── requirements.txt            # Production dependencies
 ├── LICENSE                     # MIT License
 ├── README.md                   # Project documentation
@@ -181,11 +197,17 @@ pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-### 4️⃣ Run the Web Application
+### 4️⃣ Start Backend & React Frontend
 ```bash
-streamlit run app.py
+# Terminal 1 — FastAPI Backend (Port 8000)
+uvicorn backend.main:app --host 0.0.0.0 --port 8000
+
+# Terminal 2 — React + Vite UI (Port 5173)
+cd frontend
+npm install
+npm run dev
 ```
-Open **`http://localhost:8501`** in your browser!
+Open **`http://localhost:5173`** in your browser!
 
 ---
 
@@ -233,5 +255,5 @@ Explore in-depth technical guides created for this project:
 ---
 
 <div align="center">
-  <sub>Built with ❤️ using TensorFlow, Keras, and Streamlit. If you found this project helpful, give it a ⭐ on GitHub!</sub>
+  <sub>Built with ❤️ using TensorFlow, Keras, FastAPI, and React. If you found this project helpful, give it a ⭐ on GitHub!</sub>
 </div>
