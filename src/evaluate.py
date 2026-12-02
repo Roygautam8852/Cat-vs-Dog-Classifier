@@ -27,7 +27,7 @@ from sklearn.metrics import (
     f1_score, confusion_matrix, classification_report
 )
 
-from src.data_loader import load_datasets, get_mini_datasets, get_synthetic_datasets
+from src.data_loader import load_datasets, get_mini_datasets, get_synthetic_datasets, load_from_directory
 from src.model import CLASS_NAMES
 
 # ─── PATHS ──────────────────────────────────────────────────────────────────
@@ -231,7 +231,7 @@ def plot_prediction_samples(model, dataset, num_samples=9, save_dir=PLOTS_DIR):
     plt.close()
 
 
-def evaluate(model_path=BEST_MODEL_PATH, mini=False, synthetic=False):
+def evaluate(model_path=BEST_MODEL_PATH, mini=False, synthetic=False, data_dir=None):
     """Main evaluation function."""
     print("\n" + "="*60)
     print("🐾 Cat vs Dog Classifier — Evaluation Script")
@@ -241,7 +241,10 @@ def evaluate(model_path=BEST_MODEL_PATH, mini=False, synthetic=False):
     model = load_trained_model(model_path)
 
     # Load test dataset
-    if synthetic:
+    if data_dir:
+        print(f"📂 Using custom local dataset for evaluation: {data_dir}")
+        _, _, test_ds = load_from_directory(data_dir)
+    elif synthetic:
         print("🧪 Using synthetic test dataset for evaluation smoke test...")
         _, _, test_ds = get_synthetic_datasets()
     elif mini:
@@ -276,6 +279,7 @@ if __name__ == "__main__":
     parser.add_argument("--model-path", default=BEST_MODEL_PATH)
     parser.add_argument("--mini", action="store_true", help="Use mini test set")
     parser.add_argument("--synthetic", action="store_true", help="Use synthetic test set")
+    parser.add_argument("--data-dir", default=None, help="Path to custom dataset directory")
     args = parser.parse_args()
 
-    evaluate(model_path=args.model_path, mini=args.mini, synthetic=args.synthetic)
+    evaluate(model_path=args.model_path, mini=args.mini, synthetic=args.synthetic, data_dir=args.data_dir)
