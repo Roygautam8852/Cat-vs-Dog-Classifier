@@ -3,7 +3,7 @@
 # 🐾 Deep Learning Cat vs Dog Classifier
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&pause=1000&color=F78C6C&center=true&vCenter=true&width=550&lines=Custom+CNN+Built+From+Scratch;5-Stage+Deep+Convolutional+Network;81.22%25+Validation+Accuracy;Live+React+%2B+FastAPI+Web+App;Sitting+%26+Diverse+Posture+Invariance" alt="Typing SVG" />
+  <img src="https://readme-typing-svg.demolab.com?font=Fira+Code&weight=600&size=24&pause=1000&color=F78C6C&center=true&vCenter=true&width=550&lines=Custom+CNN+Built+From+Scratch;5-Stage+Deep+Convolutional+Network;Trained+on+25%2C000+Images+(T4+GPU);84.5%25+Balanced+Test+Accuracy;Live+React+%2B+FastAPI+Web+App" alt="Typing SVG" />
 </p>
 
 [![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://python.org)
@@ -11,12 +11,13 @@
 [![Keras](https://img.shields.io/badge/Keras-Deep_Learning-D00000?style=for-the-badge&logo=keras&logoColor=white)](https://keras.io)
 [![React](https://img.shields.io/badge/React-18_%2B_Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Inference_API-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com)
-[![Accuracy](https://img.shields.io/badge/Val_Accuracy-81.22%25-success?style=for-the-badge&logo=target)](https://github.com/Roygautam8852/Cat-vs-Dog-Classifier)
+[![Accuracy](https://img.shields.io/badge/Test_Accuracy-84.5%25-success?style=for-the-badge&logo=target)](https://github.com/Roygautam8852/Cat-vs-Dog-Classifier)
+[![F1 Score](https://img.shields.io/badge/F1_Score-86.22%25-blue?style=for-the-badge)](https://github.com/Roygautam8852/Cat-vs-Dog-Classifier)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=for-the-badge)](LICENSE)
 
 <br/>
 
-**A production-ready Computer Vision project featuring an end-to-end custom Convolutional Neural Network (CNN) pipeline built entirely from scratch (zero pretrained weights or transfer learning).**
+**A production-ready Computer Vision project featuring an end-to-end custom Convolutional Neural Network (CNN) pipeline built entirely from scratch (zero pretrained weights or transfer learning), trained on 25,000 images.**
 
 [Explore Documentation](#-comprehensive-documentation) • [Live Web App](#-interactive-react--fastapi-ui) • [Model Architecture](#-neural-network-architecture) • [Getting Started](#-quick-start)
 
@@ -26,10 +27,10 @@
 
 ## 📌 Project Highlights
 
-- 🧠 **Pure Custom CNN (No Transfer Learning):** 5-stage convolutional architecture with Batch Normalization, Spatial Dropout, and He-normal initialization (~9.4M trainable parameters).
-- 🔄 **Data Invariance & Augmentation:** Custom data pipeline enriched with sitting posture samples and real-time augmentations (random zoom, rotation, horizontal flip, and contrast variation) to eliminate posture bias.
-- 🎯 **81.22% Validation Accuracy:** Achieved robust generalization on an unseen test dataset without heavy overfitting (gap $< 7\%$).
-- 🛡️ **Confidence Thresholding & Fallback:** Smart probability calibration at 51% threshold with out-of-distribution / ambiguous input detection.
+- 🧠 **Pure Custom CNN (No Transfer Learning):** 5-stage convolutional architecture (`32 → 64 → 128 → 256 → 256` filters) with Batch Normalization and Dropout (~7.4M trainable parameters).
+- 🔄 **Data Invariance & Augmentation:** Trained on a **25,000-image dataset** (`12,500 Cats + 12,500 Dogs`) with real-time augmentations (random horizontal flip, rotation, zoom, translation, and contrast variation).
+- 🎯 **Measured Performance (200-Sample Balanced Evaluation):** **84.5% Accuracy**, **77.6% Precision**, **97.0% Recall**, and **86.22% F1-Score** (`13` epochs logged, `88.80%` final train accuracy, `95.12%` peak validation accuracy).
+- 🛡️ **Confidence Thresholding & Fallback:** Adjustable confidence calibration slider (`50%–95%`, default `51%`) with out-of-distribution / ambiguous input detection.
 - 🎨 **Modern React 18 + FastAPI Dashboard:** Instant browser-based inference with drag-and-drop image uploads, live confidence calibration, session prediction history, and interactive CNN training charts.
 - 📚 **Placement-Ready Documentation:** Includes 9 dedicated technical guides covering CNN layer mechanics, design decisions, failure edge-cases, and 25 placement interview Q&As.
 
@@ -44,12 +45,11 @@ flowchart TD
     A["Input Image\n(224 × 224 × 3)"] --> B["Block 1: Conv2D(32, 3x3) + BatchNorm + ReLU + MaxPool(2x2)"]
     B --> C["Block 2: Conv2D(64, 3x3) + BatchNorm + ReLU + MaxPool(2x2)"]
     C --> D["Block 3: Conv2D(128, 3x3) + BatchNorm + ReLU + MaxPool(2x2)"]
-    D --> E["Block 4: Conv2D(128, 3x3) + BatchNorm + ReLU + MaxPool(2x2)"]
+    D --> E["Block 4: Conv2D(256, 3x3) + BatchNorm + ReLU + MaxPool(2x2)"]
     E --> F["Block 5: Conv2D(256, 3x3) + BatchNorm + ReLU + MaxPool(2x2)"]
     F --> G["Flatten Layer\n(7 × 7 × 256 = 12,544 units)"]
-    G --> H["Dense(512) + ReLU + Dropout(0.5)"]
-    H --> I["Dense(128) + ReLU + Dropout(0.3)"]
-    I --> J["Dense(1, Sigmoid Activation)"]
+    G --> H["Dense(512) + BatchNorm + ReLU + Dropout(0.5)"]
+    H --> J["Dense(1, Sigmoid Activation)"]
     J --> K{"Probability Output"}
     K -- "p <= 0.49" --> L["🐱 Prediction: CAT"]
     K -- "p >= 0.51" --> M["🐶 Prediction: DOG"]
@@ -63,7 +63,6 @@ flowchart TD
     style F fill:#282c34,stroke:#98c379,stroke-width:2px,color:#fff
     style G fill:#2c323c,stroke:#e5c07b,stroke-width:2px,color:#fff
     style H fill:#2c323c,stroke:#e06c75,stroke-width:2px,color:#fff
-    style I fill:#2c323c,stroke:#e06c75,stroke-width:2px,color:#fff
     style J fill:#1e1e2f,stroke:#c678dd,stroke-width:2px,color:#fff
     style L fill:#2d4a22,stroke:#4caf50,stroke-width:2px,color:#fff
     style M fill:#4a2d22,stroke:#ff9800,stroke-width:2px,color:#fff
@@ -72,8 +71,9 @@ flowchart TD
 
 ### 🔬 Architecture Specifications:
 - **Input Dimensions:** `(224, 224, 3)`
-- **Feature Extractors:** 5 Convolutional Stages (32 $\rightarrow$ 64 $\rightarrow$ 128 $\rightarrow$ 128 $\rightarrow$ 256 filters)
-- **Regularization:** Batch Normalization after every Conv layer + Dropout (0.5 and 0.3)
+- **Feature Extractors:** 5 Convolutional Stages (`32 → 64 → 128 → 256 → 256` filters)
+- **Classification Head:** `Flatten (12,544) → Dense(512, ReLU) + BatchNorm + Dropout(0.5) → Dense(1, Sigmoid)`
+- **Total Model Parameters:** `7,407,041` (`7,404,545` trainable)
 - **Adaptive Optimizer:** Adam (`initial_lr = 1e-4`, with dynamic decay via `ReduceLROnPlateau`)
 - **Loss Function:** Binary Cross-Entropy
 
@@ -81,17 +81,20 @@ flowchart TD
 
 ## 📈 Model Performance & Evolution
 
-The model underwent iterative engineering to resolve challenging real-world edge cases (e.g., cats curled up or sitting upright being mistaken for dogs):
-
-| Iteration | Architecture | Dataset Details | Validation Accuracy | Key Improvement |
+| Iteration | Architecture | Dataset Details | Accuracy | Key Improvement |
 |:---|:---|:---|:---:|:---|
 | **v1 Baseline** | 4 Conv Blocks (150×150) | ~8,000 images | 70.7% | Initial working prototype |
 | **v2 Deep CNN** | 5 Conv Blocks + BatchNorm (224×224) | ~8,000 images | 77.0% | Better feature resolution & stability |
-| **v3 Enriched Model (Current)** | **5 Conv Blocks + Posture Invariance** | **~10,000+ Enriched Dataset** | **81.22%** 🏆 | **Solved sitting cat failure cases (100% accuracy on test posture set)** |
+| **v3 25k Model (Current)** | **5 Conv Blocks + BatchNorm + Strong Augmentation** | **25,000 images (`12.5k Cats + 12.5k Dogs`)** | **84.5%** 🏆 | **Trained on Colab T4 GPU (`86.22%` F1, `97.0%` Recall, `77.6%` Precision)** |
 
 <div align="center">
   <img src="docs/plots/training_curves.png" alt="Training & Validation Curves" width="750" />
-  <p><em>Training and Validation loss & accuracy convergence across 25 epochs.</em></p>
+  <p><em>Training and Validation loss & accuracy convergence across 13 epochs (best checkpoint at Epoch 8).</em></p>
+</div>
+
+<div align="center">
+  <img src="docs/plots/confusion_matrix.png" alt="Balanced Confusion Matrix" width="520" />
+  <p><em>Balanced 200-image evaluation confusion matrix (TN=72, FP=28, FN=3, TP=97 | Accuracy: 84.5%).</em></p>
 </div>
 
 ---
@@ -146,9 +149,9 @@ Cat-vs-Dog-Classifier/
 │   └── predict.py              # Single-image inference engine
 │
 ├── models/                     # Model weights & training artifacts
-│   ├── best_model.keras        # Best checkpoint (81.22% validation accuracy)
-│   ├── cat_dog_cnn_final.keras # Final model artifact
-│   └── training_history.json   # Epoch-by-epoch training logs
+│   ├── best_model.keras        # Best 25k trained checkpoint (84.5% balanced test accuracy)
+│   ├── test_metrics.json       # Evaluated accuracy, precision, recall & F1-score
+│   └── training_history.json   # Epoch-by-epoch training logs (13 epochs)
 │
 ├── docs/                       # Technical Documentation & Guides
 │   ├── LEARNING_GUIDE.md       # Conceptual deep dive in Hinglish
