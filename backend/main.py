@@ -101,7 +101,7 @@ def health_check() -> dict[str, Any]:
     return {
         "status": "ok",
         "model_loaded": True,
-        "model_name": getattr(_model, "name", "CatDog_MobileNetV2"),
+        "model_name": getattr(_model, "name", "CatDogCNN_v2"),
         "input_size": IMG_SIZE,
         "channels": IMG_CHANNELS,
         "classes": [CLASS_NAMES[0], CLASS_NAMES[1]],
@@ -120,18 +120,19 @@ def model_info() -> dict[str, Any]:
 
     return {
         "architecture": {
-            "name": "MobileNetV2 Transfer Learning (ImageNet)",
+            "name": "Custom CNN v2 (Built from Scratch)",
             "framework": "TensorFlow / Keras 2.17",
             "input_shape": [IMG_SIZE, IMG_SIZE, IMG_CHANNELS],
             "conv_blocks": [
-                {"stage": "Preprocessing", "filters": 3, "kernel": "1x1", "extras": "Rescaling [0, 1] -> [-1, 1]"},
-                {"stage": "Backbone", "filters": 1280, "kernel": "DepthwiseConv", "extras": "MobileNetV2 (ImageNet weights, frozen)"},
-                {"stage": "Pooling", "filters": 1280, "kernel": "GlobalAvg", "extras": "GlobalAveragePooling2D -> 1280-d vector"},
-                {"stage": "Dense Head", "filters": 256, "kernel": "FC", "extras": "Dropout(0.3) + Dense(256, ReLU) + Dropout(0.2)"},
+                {"stage": "Block 1", "filters": 32, "kernel": "3x3", "extras": "BatchNorm + ReLU + MaxPool(2x2)"},
+                {"stage": "Block 2", "filters": 64, "kernel": "3x3", "extras": "BatchNorm + ReLU + MaxPool(2x2)"},
+                {"stage": "Block 3", "filters": 128, "kernel": "3x3", "extras": "BatchNorm + ReLU + MaxPool(2x2)"},
+                {"stage": "Block 4", "filters": 256, "kernel": "3x3", "extras": "BatchNorm + ReLU + MaxPool(2x2)"},
+                {"stage": "Block 5", "filters": 256, "kernel": "3x3", "extras": "BatchNorm + ReLU + MaxPool(2x2)"},
             ],
-            "classifier_head": "Dropout(0.3) -> Dense(256, ReLU) -> Dropout(0.2) -> Dense(1, Sigmoid)",
+            "classifier_head": "Flatten -> Dense(512, ReLU) + BatchNorm + Dropout(0.5) -> Dense(1, Sigmoid)",
             "total_params": total_params,
-            "transfer_learning": True,
+            "transfer_learning": False,
         },
         "metrics": metrics,
         "training_summary": {

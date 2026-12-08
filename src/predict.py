@@ -75,7 +75,7 @@ def load_model_for_inference(model_path=BEST_MODEL_PATH):
                 raise
             with tempfile.TemporaryDirectory() as tmpdir:
                 weights_file = zf.extract("model.weights.h5", tmpdir)
-                model = compile_model(build_cnn(weights=None))
+                model = compile_model(build_cnn())
                 model.load_weights(weights_file)
                 return model
 

@@ -35,10 +35,10 @@ class TestCNNArchitecture(unittest.TestCase):
         self.assertEqual(self.model.output_shape, (None, 1))
 
     def test_trainable_parameters(self):
-        """MobileNetV2 transfer learning model should have ~2.58M parameters."""
+        """Trainable parameters v2 CNN ~7.4M hone chahiye."""
         params = self.model.count_params()
-        self.assertGreater(params, 2_000_000)
-        self.assertLess(params, 4_000_000)
+        self.assertGreater(params, 6_000_000)
+        self.assertLess(params, 9_000_000)
 
     def test_forward_pass_dummy(self):
         """Dummy batch se forward pass predict correctly chalna chahiye."""
